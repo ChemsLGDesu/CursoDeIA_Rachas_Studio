@@ -13,12 +13,25 @@
     </header>
 
     <section class="tarjeta racha" aria-live="polite">
-      <p class="racha-titulo">Racha actual</p>
-      <p class="racha-valor">
-        <span id="racha-numero">0</span>
-        <span class="racha-fuego" aria-hidden="true">🔥</span>
-      </p>
-      <p class="racha-detalle" id="racha-detalle">Registra una sesión para empezar</p>
+      <div class="racha-bloque">
+        <p class="racha-titulo">Racha actual</p>
+        <p class="racha-valor">
+          <span id="racha-numero">0</span>
+          <span class="racha-fuego" aria-hidden="true">🔥</span>
+        </p>
+        <p class="racha-detalle" id="racha-detalle">Registra una sesión para empezar</p>
+      </div>
+
+      <div class="racha-bloque">
+        <p class="racha-titulo">Mejor racha</p>
+        <p class="racha-valor">
+          <span id="mejor-racha-numero">0</span>
+          <span class="racha-fuego" aria-hidden="true">🏆</span>
+        </p>
+        <p class="racha-detalle" id="mejor-racha-detalle">Aún sin sesiones</p>
+      </div>
+
+      <ol class="racha-dias" id="racha-dias" aria-label="Últimos 7 días"></ol>
     </section>
 
     <section class="tarjeta">

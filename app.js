@@ -13,6 +13,9 @@ const campoMinutos = document.getElementById("minutos");
 const mensajeError = document.getElementById("error-formulario");
 const numeroRacha = document.getElementById("racha-numero");
 const detalleRacha = document.getElementById("racha-detalle");
+const numeroMejorRacha = document.getElementById("mejor-racha-numero");
+const detalleMejorRacha = document.getElementById("mejor-racha-detalle");
+const listaDias = document.getElementById("racha-dias");
 const listaSesiones = document.getElementById("lista-sesiones");
 const textoSinSesiones = document.getElementById("sin-sesiones");
 
@@ -52,6 +55,30 @@ const formatoFecha = new Intl.DateTimeFormat("es-ES", {
 function formatearFecha(fechaTexto) {
   const [anio, mes, dia] = fechaTexto.split("-").map(Number);
   return formatoFecha.format(new Date(anio, mes - 1, dia, 12));
+}
+
+// Convierte una fecha "AAAA-MM-DD" en un Date local (a las 12:00).
+function textoAFecha(fechaTexto) {
+  const [anio, mes, dia] = fechaTexto.split("-").map(Number);
+  return new Date(anio, mes - 1, dia, 12);
+}
+
+// Inicial del día de la semana: L, M, X, J, V, S, D.
+const formatoDiaSemana = new Intl.DateTimeFormat("es-ES", { weekday: "narrow" });
+
+function formatearDiaSemana(fechaTexto) {
+  return formatoDiaSemana.format(textoAFecha(fechaTexto)).toUpperCase();
+}
+
+// Nombre completo del día para lectores de pantalla: "miércoles, 16 de diciembre".
+const formatoDiaLargo = new Intl.DateTimeFormat("es-ES", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+});
+
+function formatearDiaLargo(fechaTexto) {
+  return formatoDiaLargo.format(textoAFecha(fechaTexto));
 }
 
 // ----- Guardado y lectura en localStorage -----
@@ -95,16 +122,101 @@ function calcularRacha() {
   return racha;
 }
 
+// La mejor racha es la racha más larga conseguida hasta hoy.
+function calcularMejorRacha() {
+  const hoy = fechaDeHoy();
+
+  // Quitamos días repetidos (varias sesiones el mismo día) y fechas futuras.
+  const dias = [...new Set(sesiones.map((sesion) => sesion.fecha))]
+    .filter((dia) => dia <= hoy)
+    .sort();
+
+  let mejor = 0;
+  let racha = 0;
+  let anterior = null;
+
+  for (const dia of dias) {
+    // Si el día va justo después del anterior, la racha continúa.
+    if (anterior !== null && sumarDias(anterior, 1) === dia) {
+      racha += 1;
+    } else {
+      racha = 1;
+    }
+
+    if (racha > mejor) {
+      mejor = racha;
+    }
+
+    anterior = dia;
+  }
+
+  return mejor;
+}
+
 function mostrarRacha() {
   const racha = calcularRacha();
+  const hoy = fechaDeHoy();
+  const hoyCompletado = sesiones.some((sesion) => sesion.fecha === hoy);
+
   numeroRacha.textContent = racha;
 
   if (racha === 0) {
     detalleRacha.textContent = "Registra una sesión para empezar";
-  } else if (racha === 1) {
-    detalleRacha.textContent = "día seguido";
+  } else if (hoyCompletado) {
+    const textoDias = racha === 1 ? "día seguido" : "días seguidos";
+    detalleRacha.textContent = `Hoy completado · ${racha} ${textoDias}`;
   } else {
-    detalleRacha.textContent = "días seguidos";
+    detalleRacha.textContent = "Estudia hoy para mantener tu racha";
+  }
+
+  const mejorRacha = calcularMejorRacha();
+  numeroMejorRacha.textContent = mejorRacha;
+
+  if (mejorRacha === 0) {
+    detalleMejorRacha.textContent = "Aún sin sesiones";
+  } else if (mejorRacha === 1) {
+    detalleMejorRacha.textContent = "día";
+  } else {
+    detalleMejorRacha.textContent = "días";
+  }
+
+  mostrarDias();
+}
+
+// Pintamos la tira de los últimos 7 días, del más antiguo a hoy.
+function mostrarDias() {
+  const hoy = fechaDeHoy();
+  const diasConSesion = new Set(sesiones.map((sesion) => sesion.fecha));
+
+  listaDias.innerHTML = "";
+
+  for (let atras = 6; atras >= 0; atras -= 1) {
+    const dia = sumarDias(hoy, -atras);
+    const tieneSesion = diasConSesion.has(dia);
+    const esHoy = dia === hoy;
+
+    const elemento = document.createElement("li");
+    elemento.className = "racha-dia";
+    if (tieneSesion) elemento.classList.add("con-sesion");
+    if (esHoy) elemento.classList.add("hoy");
+
+    const nombre = document.createElement("span");
+    nombre.className = "racha-dia-nombre";
+    nombre.setAttribute("aria-hidden", "true");
+    nombre.textContent = esHoy ? "Hoy" : formatearDiaSemana(dia);
+
+    const marca = document.createElement("span");
+    marca.className = "racha-dia-marca";
+    marca.setAttribute("aria-hidden", "true");
+
+    const prefijo = esHoy ? "Hoy, " : "";
+    elemento.setAttribute(
+      "aria-label",
+      `${prefijo}${formatearDiaLargo(dia)}: ${tieneSesion ? "con sesión" : "sin sesión"}`
+    );
+
+    elemento.append(nombre, marca);
+    listaDias.append(elemento);
   }
 }
 
@@ -142,10 +254,52 @@ function mostrarSesiones() {
     minutos.className = "sesion-minutos";
     minutos.textContent = `${sesion.minutos} min`;
 
+    const botonEliminar = document.createElement("button");
+    botonEliminar.type = "button";
+    botonEliminar.className = "sesion-eliminar";
+    botonEliminar.title = "Eliminar sesión";
+    botonEliminar.setAttribute(
+      "aria-label",
+      `Eliminar sesión de ${sesion.tema} del ${formatearFecha(sesion.fecha)}`
+    );
+    // Icono fijo nuestro: no lleva datos del usuario.
+    botonEliminar.innerHTML = `
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+           stroke="currentColor" stroke-width="2" stroke-linecap="round"
+           stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6h18"></path>
+        <path d="M8 6V4h8v2"></path>
+        <path d="M19 6l-1 14H6L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+      </svg>
+    `;
+    botonEliminar.addEventListener("click", () => eliminarSesion(sesion.creadaEn));
+
+    const acciones = document.createElement("div");
+    acciones.className = "sesion-acciones";
+
     info.append(tema, fecha);
-    elemento.append(info, minutos);
+    acciones.append(minutos, botonEliminar);
+    elemento.append(info, acciones);
     listaSesiones.append(elemento);
   }
+}
+
+// ----- Eliminar sesiones -----
+
+function eliminarSesion(creadaEn) {
+  const confirmar = confirm("¿Eliminar esta sesión?");
+  if (!confirmar) return;
+
+  // Buscamos solo la primera coincidencia para no borrar más de una por error.
+  const indice = sesiones.findIndex((sesion) => sesion.creadaEn === creadaEn);
+  if (indice === -1) return;
+
+  sesiones.splice(indice, 1);
+  guardarSesiones();
+  mostrarSesiones();
+  mostrarRacha();
 }
 
 // ----- Formulario -----
@@ -159,12 +313,21 @@ function mostrarError(texto, campo) {
 formulario.addEventListener("submit", (evento) => {
   evento.preventDefault();
 
+  const hoy = fechaDeHoy();
   const fecha = campoFecha.value;
   const tema = campoTema.value.trim();
   const minutos = Number(campoMinutos.value);
 
+  // Mantenemos el máximo al día aunque la página siga abierta.
+  campoFecha.max = hoy;
+
   if (!fecha) {
     mostrarError("Elige una fecha.", campoFecha);
+    return;
+  }
+
+  if (fecha > hoy) {
+    mostrarError("La fecha no puede ser posterior a hoy.", campoFecha);
     return;
   }
 
@@ -191,7 +354,9 @@ formulario.addEventListener("submit", (evento) => {
 
   // Dejamos el formulario listo para la siguiente sesión.
   formulario.reset();
-  campoFecha.value = fechaDeHoy();
+  const nuevoHoy = fechaDeHoy();
+  campoFecha.value = nuevoHoy;
+  campoFecha.max = nuevoHoy;
   mensajeError.hidden = true;
   campoTema.focus();
 });
@@ -203,6 +368,8 @@ formulario.addEventListener("input", () => {
 
 // ----- Inicio -----
 
-campoFecha.value = fechaDeHoy();
+const hoy = fechaDeHoy();
+campoFecha.value = hoy;
+campoFecha.max = hoy;
 mostrarSesiones();
 mostrarRacha();
