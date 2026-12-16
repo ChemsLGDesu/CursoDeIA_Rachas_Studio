@@ -1,0 +1,254 @@
+/* ---------- Base ---------- */
+
+:root {
+  --fondo: #f6f6f8;
+  --tarjeta: #ffffff;
+  --texto: #1f2430;
+  --texto-suave: #667085;
+  --borde: #e5e7eb;
+  --acento: #f97316;
+  --acento-oscuro: #ea580c;
+  --radio: 16px;
+  --sombra: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
+  accent-color: var(--acento);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background-color: var(--fondo);
+  background-image: radial-gradient(circle at top, #fff1e6 0, transparent 55%);
+  color: var(--texto);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+.contenedor {
+  width: 100%;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 28px 16px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+/* ---------- Cabecera ---------- */
+
+.cabecera h1 {
+  margin: 4px 0 8px;
+  font-size: clamp(1.5rem, 6vw, 1.9rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- Tarjetas ---------- */
+
+.tarjeta {
+  background: var(--tarjeta);
+  border: 1px solid var(--borde);
+  border-radius: var(--radio);
+  box-shadow: var(--sombra);
+  padding: 20px;
+}
+
+.tarjeta h2 {
+  margin: 0 0 16px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+/* ---------- Racha ---------- */
+
+.racha {
+  background: linear-gradient(135deg, #fff7ed, #ffffff 65%);
+  border-color: #fed7aa;
+  text-align: center;
+  padding: 24px 20px;
+}
+
+.racha-titulo {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.racha-valor {
+  display: flex;
+  justify-content: center;
+  align-items: baseline;
+  gap: 10px;
+  margin: 6px 0 2px;
+  font-size: clamp(3rem, 14vw, 4rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+
+.racha-fuego {
+  font-size: 0.8em;
+}
+
+.racha-detalle {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
+/* ---------- Formulario ---------- */
+
+.campos {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.campo label {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.campo input {
+  width: 100%;
+  padding: 12px 14px;
+  font: inherit;
+  font-size: 16px;
+  color: inherit;
+  background: #fff;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.campo input::placeholder {
+  color: #9aa2b1;
+}
+
+.campo input:focus {
+  outline: none;
+  border-color: var(--acento);
+  box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.15);
+}
+
+.error {
+  margin: 0;
+  padding: 10px 12px;
+  font-size: 0.9rem;
+  color: #b42318;
+  background: #fef3f2;
+  border: 1px solid #fecdca;
+  border-radius: 10px;
+}
+
+button {
+  width: 100%;
+  padding: 13px 16px;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--acento);
+  border: none;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.05s ease;
+}
+
+button:hover {
+  background: var(--acento-oscuro);
+}
+
+button:active {
+  transform: translateY(1px);
+}
+
+button:focus-visible {
+  outline: 3px solid rgba(249, 115, 22, 0.35);
+  outline-offset: 2px;
+}
+
+/* ---------- Lista de sesiones ---------- */
+
+.lista-sesiones {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sesion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--borde);
+}
+
+.sesion:first-child {
+  padding-top: 0;
+}
+
+.sesion:last-child {
+  padding-bottom: 0;
+  border-bottom: none;
+}
+
+.sesion-info {
+  min-width: 0;
+}
+
+.sesion-tema {
+  margin: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sesion-fecha {
+  margin: 2px 0 0;
+  font-size: 0.85rem;
+  color: var(--texto-suave);
+}
+
+.sesion-minutos {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--acento-oscuro);
+  background: #fff7ed;
+  border-radius: 999px;
+}
+
+.vacio {
+  margin: 0;
+  font-size: 0.95rem;
+  color: var(--texto-suave);
+}
+
+/* ---------- Móvil ---------- */
+
+@media (max-width: 420px) {
+  .contenedor {
+    padding: 20px 12px 40px;
+  }
+
+  .tarjeta {
+    padding: 16px;
+  }
+}

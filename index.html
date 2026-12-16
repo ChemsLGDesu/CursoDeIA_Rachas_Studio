@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Diario de Estudio</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="contenedor">
+    <header class="cabecera">
+      <h1>Diario de Estudio</h1>
+    </header>
+
+    <section class="tarjeta racha" aria-live="polite">
+      <p class="racha-titulo">Racha actual</p>
+      <p class="racha-valor">
+        <span id="racha-numero">0</span>
+        <span class="racha-fuego" aria-hidden="true">🔥</span>
+      </p>
+      <p class="racha-detalle" id="racha-detalle">Registra una sesión para empezar</p>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Nueva sesión</h2>
+      <form id="form-sesion" novalidate>
+        <div class="campos">
+          <div class="campo">
+            <label for="fecha">Fecha</label>
+            <input type="date" id="fecha" name="fecha" required>
+          </div>
+
+          <div class="campo">
+            <label for="tema">Tema</label>
+            <input type="text" id="tema" name="tema" placeholder="Ej.: Álgebra" autocomplete="off" required>
+          </div>
+
+          <div class="campo">
+            <label for="minutos">Minutos</label>
+            <input type="number" id="minutos" name="minutos" min="1" step="1" inputmode="numeric" placeholder="Ej.: 45" required>
+          </div>
+
+          <p class="error" id="error-formulario" role="alert" hidden></p>
+
+          <button type="submit">Guardar sesión</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="tarjeta">
+      <h2>Sesiones</h2>
+      <p class="vacio" id="sin-sesiones">Todavía no has registrado ninguna sesión.</p>
+      <ul class="lista-sesiones" id="lista-sesiones"></ul>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
