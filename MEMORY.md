@@ -3,9 +3,10 @@ Memoria del proyecto entre sesiones. Máximo ~50 líneas: resume o elimina lo qu
 aporte.
 
 ## Estado actual
-- v1.2 funcionando: registrar sesiones (fecha, tema, minutos), racha actual con estado
-  de hoy, tira de los últimos 7 días, mejor racha histórica, lista de sesiones con
-  borrado y persistencia en localStorage (`diarioDeEstudio.sesiones`).
+- v1.3 funcionando: registrar sesiones (fecha, tema, minutos), racha actual con estado
+  de hoy, tira de los últimos 7 días, mejor racha histórica, total de minutos de esta
+  semana, lista de sesiones con borrado y persistencia en localStorage
+  (`diarioDeEstudio.sesiones`).
 - El campo de fecha tiene `max` = hoy y valida fechas futuras en JS.
 
 ## Decisiones (y por qué)
@@ -18,6 +19,10 @@ aporte.
 - Eliminar sesión pide confirmación con `confirm`, usa `creadaEn` y borra solo la primera
   coincidencia; después se repintan lista, rachas y tira.
 - El detalle de la racha distingue: hoy completado, racha viva pendiente de hoy y racha 0.
+- Total semanal: semana natural lunes–domingo en hora local, sesiones hasta hoy, al vuelo
+  (no se guarda). Franja a todo el ancho dentro de la tarjeta de racha, debajo de la tira
+  de 7 días. Formato: "<60" en minutos (`45 min`), y desde 60 en horas y minutos
+  (`2 h`, `2 h 15 min`). Sin sesiones muestra `0 min`. Se repinta en `mostrarRacha()`.
 
 ## Aprendizajes y errores a evitar
 - `AGENTS.md` documentaba una clave y un formato de datos distintos a los reales; se

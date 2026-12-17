@@ -16,6 +16,7 @@ const detalleRacha = document.getElementById("racha-detalle");
 const numeroMejorRacha = document.getElementById("mejor-racha-numero");
 const detalleMejorRacha = document.getElementById("mejor-racha-detalle");
 const listaDias = document.getElementById("racha-dias");
+const minutosSemana = document.getElementById("minutos-semana");
 const listaSesiones = document.getElementById("lista-sesiones");
 const textoSinSesiones = document.getElementById("sin-sesiones");
 
@@ -153,6 +154,47 @@ function calcularMejorRacha() {
   return mejor;
 }
 
+// ----- Minutos de esta semana (lunes a domingo) -----
+
+// Devuelve el lunes de la semana a la que pertenece una fecha "AAAA-MM-DD".
+function inicioDeSemana(fechaTexto) {
+  const fecha = textoAFecha(fechaTexto);
+  // getDay(): domingo = 0, lunes = 1... Para contar desde el lunes:
+  const diasDesdeLunes = (fecha.getDay() + 6) % 7;
+  return sumarDias(fechaTexto, -diasDesdeLunes);
+}
+
+function calcularMinutosSemana() {
+  const hoy = fechaDeHoy();
+  const lunes = inicioDeSemana(hoy);
+  const domingo = sumarDias(lunes, 6);
+
+  let total = 0;
+  for (const sesion of sesiones) {
+    // Solo sesiones de esta semana y hasta hoy (las futuras no cuentan).
+    if (sesion.fecha < lunes || sesion.fecha > domingo || sesion.fecha > hoy) {
+      continue;
+    }
+    const minutos = Number(sesion.minutos);
+    if (Number.isFinite(minutos) && minutos > 0) {
+      total += minutos;
+    }
+  }
+  return total;
+}
+
+// Muestra "45 min", "2 h" o "2 h 15 min".
+function formatearMinutos(minutos) {
+  if (minutos < 60) return `${minutos} min`;
+  const horas = Math.floor(minutos / 60);
+  const resto = minutos % 60;
+  return resto === 0 ? `${horas} h` : `${horas} h ${resto} min`;
+}
+
+function mostrarMinutosSemana() {
+  minutosSemana.textContent = formatearMinutos(calcularMinutosSemana());
+}
+
 function mostrarRacha() {
   const racha = calcularRacha();
   const hoy = fechaDeHoy();
@@ -181,6 +223,7 @@ function mostrarRacha() {
   }
 
   mostrarDias();
+  mostrarMinutosSemana();
 }
 
 // Pintamos la tira de los últimos 7 días, del más antiguo a hoy.

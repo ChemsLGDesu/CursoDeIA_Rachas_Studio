@@ -25,6 +25,9 @@ pero ayer sí, la racha sigue viva y se cuenta desde ayer.
 - Mejor racha = racha más larga de días consecutivos con al menos 1 sesión usando solo
 fechas hasta hoy (las futuras no cuentan). Incluye la racha actual y la que sigue viva
 desde ayer, así que nunca es menor que la racha actual. Se calcula al vuelo, no se guarda.
+- Semana = lunes a domingo en fecha local. El total de minutos de la semana se calcula al
+vuelo sumando las sesiones de esa semana con fecha hasta hoy (las futuras no cuentan) y
+no se guarda.
 ## Forma de trabajar
 - Haz solo lo que se pide: no añadas funcionalidades por tu cuenta.
 - Cambios pequeños y enfocados; no reescribas lo que ya funciona.

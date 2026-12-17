@@ -166,6 +166,35 @@ body {
   box-shadow: 0 0 0 3px rgba(249, 115, 22, 0.2);
 }
 
+/* Total de minutos de esta semana */
+
+.minutos-semana {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  gap: 4px 8px;
+  margin: 16px 0 0;
+  padding: 14px 0 0;
+  border-top: 1px solid #fed7aa;
+  font-size: 0.9rem;
+}
+
+.minutos-semana-titulo {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--texto-suave);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.minutos-semana-valor {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: var(--acento-oscuro);
+}
+
 /* ---------- Formulario ---------- */
 
 .campos {
@@ -363,6 +392,16 @@ button:focus-visible {
   .racha-dias {
     margin-top: 16px;
     padding-top: 14px;
+  }
+
+  .minutos-semana {
+    margin-top: 14px;
+    padding-top: 12px;
+  }
+
+  .minutos-semana-titulo {
+    font-size: 0.72rem;
+    letter-spacing: 0.04em;
   }
 
   .sesion-eliminar {
