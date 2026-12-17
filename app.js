@@ -17,6 +17,9 @@ const numeroMejorRacha = document.getElementById("mejor-racha-numero");
 const detalleMejorRacha = document.getElementById("mejor-racha-detalle");
 const listaDias = document.getElementById("racha-dias");
 const minutosSemana = document.getElementById("minutos-semana");
+const diasMes = document.getElementById("dias-mes");
+const nombreDiasMes = document.getElementById("dias-mes-nombre");
+const fraseDiasMes = document.getElementById("dias-mes-frase");
 const listaSesiones = document.getElementById("lista-sesiones");
 const textoSinSesiones = document.getElementById("sin-sesiones");
 
@@ -70,6 +73,9 @@ const formatoDiaSemana = new Intl.DateTimeFormat("es-ES", { weekday: "narrow" })
 function formatearDiaSemana(fechaTexto) {
   return formatoDiaSemana.format(textoAFecha(fechaTexto)).toUpperCase();
 }
+
+// Nombre del mes: "diciembre" (luego ponemos la primera letra en mayúscula).
+const formatoMes = new Intl.DateTimeFormat("es-ES", { month: "long" });
 
 // Nombre completo del día para lectores de pantalla: "miércoles, 16 de diciembre".
 const formatoDiaLargo = new Intl.DateTimeFormat("es-ES", {
@@ -195,6 +201,72 @@ function mostrarMinutosSemana() {
   minutosSemana.textContent = formatearMinutos(calcularMinutosSemana());
 }
 
+// ----- Días estudiados este mes -----
+
+// Total de días del mes actual (28, 29, 30 o 31).
+function diasDelMesActual() {
+  const fecha = textoAFecha(fechaDeHoy());
+  // El día 0 del mes siguiente es el último día del mes actual.
+  return new Date(fecha.getFullYear(), fecha.getMonth() + 1, 0).getDate();
+}
+
+// Nombre del mes actual: "Diciembre".
+function nombreMesActual() {
+  const nombre = formatoMes.format(textoAFecha(fechaDeHoy()));
+  return nombre.charAt(0).toUpperCase() + nombre.slice(1);
+}
+
+// Días distintos con al menos una sesión en el mes actual, hasta hoy.
+function calcularDiasDelMes() {
+  const hoy = fechaDeHoy();
+  const mesActual = hoy.slice(0, 7); // "AAAA-MM"
+  const dias = new Set();
+
+  for (const sesion of sesiones) {
+    // Solo el mes actual y hasta hoy (las fechas futuras no cuentan).
+    if (sesion.fecha <= hoy && sesion.fecha.slice(0, 7) === mesActual) {
+      dias.add(sesion.fecha);
+    }
+  }
+
+  return dias.size;
+}
+
+function fraseDelMes(diasEstudiados, totalDias) {
+  if (diasEstudiados === 0) {
+    return "Aún no sumas días este mes. Con empezar hoy, aunque sea poco, ya rompes la inercia.";
+  }
+  if (diasEstudiados >= totalDias) {
+    return "Mes completo. No todos los días fueron fáciles, pero cumpliste igual. Eso vale.";
+  }
+  if (diasEstudiados <= 4) {
+    return "Ya pasaste lo más difícil: empezar. Ahora no busques perfección, solo volver mañana.";
+  }
+  if (diasEstudiados <= 9) {
+    return "Ya no es impulso de un día. Estás sosteniendo el hábito incluso cuando cuesta.";
+  }
+  if (diasEstudiados <= 14) {
+    return "No es suerte ni ganas pasajeras. Tu esfuerzo ya se refleja en hechos, no en planes.";
+  }
+  if (diasEstudiados <= 19) {
+    return "Más de medio mes cumpliendo. Cada sesión que sumaste te separa de donde empezaste.";
+  }
+  if (diasEstudiados <= 24) {
+    return "A estas alturas ya no dependes de la motivación. Esto es constancia real.";
+  }
+  return "Casi cierras el mes completo. Lo duro ya lo hiciste; sigue firme hasta el final.";
+}
+
+function mostrarDiasDelMes() {
+  const totalDias = diasDelMesActual();
+  const diasEstudiados = calcularDiasDelMes();
+  const textoDia = diasEstudiados === 1 ? "día" : "días";
+
+  nombreDiasMes.textContent = nombreMesActual();
+  diasMes.textContent = `${diasEstudiados}/${totalDias} ${textoDia}`;
+  fraseDiasMes.textContent = fraseDelMes(diasEstudiados, totalDias);
+}
+
 function mostrarRacha() {
   const racha = calcularRacha();
   const hoy = fechaDeHoy();
@@ -206,7 +278,7 @@ function mostrarRacha() {
     detalleRacha.textContent = "Registra una sesión para empezar";
   } else if (hoyCompletado) {
     const textoDias = racha === 1 ? "día seguido" : "días seguidos";
-    detalleRacha.textContent = `Hoy completado · ${racha} ${textoDias}`;
+    detalleRacha.textContent = `Hoy completado. ${racha} ${textoDias}`;
   } else {
     detalleRacha.textContent = "Estudia hoy para mantener tu racha";
   }
@@ -217,13 +289,14 @@ function mostrarRacha() {
   if (mejorRacha === 0) {
     detalleMejorRacha.textContent = "Aún sin sesiones";
   } else if (mejorRacha === 1) {
-    detalleMejorRacha.textContent = "día";
+    detalleMejorRacha.textContent = "día seguido";
   } else {
-    detalleMejorRacha.textContent = "días";
+    detalleMejorRacha.textContent = "días seguidos";
   }
 
   mostrarDias();
   mostrarMinutosSemana();
+  mostrarDiasDelMes();
 }
 
 // Pintamos la tira de los últimos 7 días, del más antiguo a hoy.

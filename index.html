@@ -10,14 +10,14 @@
   <main class="contenedor">
     <header class="cabecera">
       <h1>Diario de Estudio</h1>
+      <p class="subtitulo">Tu registro de estudio, día a día.</p>
     </header>
 
-    <section class="tarjeta racha" aria-live="polite">
+    <section class="racha" aria-live="polite">
       <div class="racha-bloque">
         <p class="racha-titulo">Racha actual</p>
         <p class="racha-valor">
-          <span id="racha-numero">0</span>
-          <span class="racha-fuego" aria-hidden="true">🔥</span>
+          <span class="racha-sello"><span id="racha-numero">0</span></span>
         </p>
         <p class="racha-detalle" id="racha-detalle">Registra una sesión para empezar</p>
       </div>
@@ -25,8 +25,7 @@
       <div class="racha-bloque">
         <p class="racha-titulo">Mejor racha</p>
         <p class="racha-valor">
-          <span id="mejor-racha-numero">0</span>
-          <span class="racha-fuego" aria-hidden="true">🏆</span>
+          <span class="racha-sello"><span id="mejor-racha-numero">0</span></span>
         </p>
         <p class="racha-detalle" id="mejor-racha-detalle">Aún sin sesiones</p>
       </div>
@@ -37,39 +36,49 @@
         <span class="minutos-semana-titulo">Esta semana</span>
         <span class="minutos-semana-valor" id="minutos-semana">0 min</span>
       </p>
+
+      <div class="dias-mes">
+        <p class="dias-mes-linea">
+          <span class="dias-mes-titulo" id="dias-mes-nombre">Este mes</span>
+          <span class="dias-mes-valor" id="dias-mes">0 días</span>
+        </p>
+        <p class="dias-mes-frase" id="dias-mes-frase"></p>
+      </div>
     </section>
 
-    <section class="tarjeta">
-      <h2>Nueva sesión</h2>
-      <form id="form-sesion" novalidate>
-        <div class="campos">
-          <div class="campo">
-            <label for="fecha">Fecha</label>
-            <input type="date" id="fecha" name="fecha" required>
+    <div class="hoja">
+      <section class="seccion">
+        <h2>Nueva sesión</h2>
+        <form id="form-sesion" novalidate>
+          <div class="campos">
+            <div class="campo">
+              <label for="fecha">Fecha</label>
+              <input type="date" id="fecha" name="fecha" required>
+            </div>
+
+            <div class="campo">
+              <label for="tema">Tema</label>
+              <input type="text" id="tema" name="tema" placeholder="Ej.: Álgebra" autocomplete="off" required>
+            </div>
+
+            <div class="campo">
+              <label for="minutos">Minutos</label>
+              <input type="number" id="minutos" name="minutos" min="1" step="1" inputmode="numeric" placeholder="Ej.: 45" required>
+            </div>
+
+            <p class="error" id="error-formulario" role="alert" hidden></p>
+
+            <button type="submit" class="boton-principal">Guardar sesión</button>
           </div>
+        </form>
+      </section>
 
-          <div class="campo">
-            <label for="tema">Tema</label>
-            <input type="text" id="tema" name="tema" placeholder="Ej.: Álgebra" autocomplete="off" required>
-          </div>
-
-          <div class="campo">
-            <label for="minutos">Minutos</label>
-            <input type="number" id="minutos" name="minutos" min="1" step="1" inputmode="numeric" placeholder="Ej.: 45" required>
-          </div>
-
-          <p class="error" id="error-formulario" role="alert" hidden></p>
-
-          <button type="submit">Guardar sesión</button>
-        </div>
-      </form>
-    </section>
-
-    <section class="tarjeta">
-      <h2>Sesiones</h2>
-      <p class="vacio" id="sin-sesiones">Todavía no has registrado ninguna sesión.</p>
-      <ul class="lista-sesiones" id="lista-sesiones"></ul>
-    </section>
+      <section class="seccion">
+        <h2>Sesiones</h2>
+        <p class="vacio" id="sin-sesiones">Todavía no has registrado ninguna sesión.</p>
+        <ul class="lista-sesiones" id="lista-sesiones"></ul>
+      </section>
+    </div>
   </main>
 
   <script src="app.js"></script>
