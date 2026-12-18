@@ -14,10 +14,10 @@ aporte.
 - Fecha editable en el formulario: permite registrar días pasados y ver la racha crecer.
 - La mejor racha se calcula al vuelo desde las sesiones (no se guarda): máximo de días
   consecutivos con sesión hasta hoy, incluye la racha actual y excluye fechas futuras.
-- Racha actual con 🔥 y mejor racha con 🏆, en dos columnas; la tira de 7 días ocupa todo
-  el ancho debajo (círculo relleno = con sesión, aro = hoy).
+- Racha actual y mejor racha en dos columnas con sellos circulares; la tira de 7 días ocupa
+  todo el ancho debajo (casilla con ✓ = con sesión, aro = hoy).
 - Eliminar sesión pide confirmación con `confirm`, usa `creadaEn` y borra solo la primera
-  coincidencia; después se repintan lista, rachas y tira.
+  coincidencia; después se repintan lista, rachas, tira y resúmenes.
 - El detalle de la racha distingue: hoy completado, racha viva pendiente de hoy y racha 0.
 - Total semanal: semana natural lunes–domingo en hora local, sesiones hasta hoy, al vuelo
   (no se guarda). Franja a todo el ancho dentro de la tarjeta de racha, debajo de la tira
@@ -45,4 +45,8 @@ aporte.
   móvil; para revisar 320–420 px usar CDP con `Emulation.setDeviceMetricsOverride`.
 
 ## Próximos pasos
-- (vacío por ahora)
+- Spec y plan alineados con la paleta de cuaderno de `styles.css`; `tasks.md` creado con
+  23 tareas ordenadas (lógica pura y `node --test` como puerta primero) y pendiente de
+  aprobación. No se ha escrito código de la aplicación.
+- Decisión prevista: `logic.js` puro compartido por navegador y `node --test` sin módulos
+  ES (exportación a `globalThis` y `module.exports`), y `tests/study-logic.test.js`.
