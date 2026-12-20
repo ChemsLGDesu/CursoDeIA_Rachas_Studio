@@ -46,6 +46,72 @@
       </div>
     </section>
 
+    <section class="mapa-calor" id="mapa-calor" aria-labelledby="mapa-calor-titulo">
+      <div class="mapa-calor-cabecera">
+        <div class="mapa-calor-presentacion">
+          <p class="mapa-calor-etiqueta">Constancia</p>
+          <h2 id="mapa-calor-titulo">Mapa de calor</h2>
+          <p class="mapa-calor-objetivo-texto">
+            Objetivo diario: <strong id="objetivo-valor">60 min</strong>
+          </p>
+        </div>
+
+        <form class="mapa-calor-form" id="form-objetivo" novalidate>
+          <label for="objetivo">Objetivo diario (min)</label>
+          <div class="mapa-calor-form-fila">
+            <input
+              type="number"
+              id="objetivo"
+              name="objetivo"
+              min="1"
+              max="1440"
+              step="1"
+              inputmode="numeric"
+              value="60"
+              required
+              aria-describedby="error-objetivo estado-objetivo"
+            >
+            <button type="submit" class="boton-objetivo">Guardar objetivo</button>
+          </div>
+          <p class="error" id="error-objetivo" role="alert" hidden></p>
+          <p class="mapa-calor-estado" id="estado-objetivo" aria-live="polite"></p>
+        </form>
+      </div>
+
+      <p class="mapa-calor-vacio" id="mapa-vacio" hidden>
+        Aún no hay sesiones en este periodo de 52 semanas.
+      </p>
+
+      <div class="mapa-scroll" id="mapa-scroll">
+        <div class="mapa-contenido">
+          <div class="mapa-meses" id="mapa-meses" aria-hidden="true"></div>
+          <div
+            class="mapa-cuadricula"
+            id="mapa-cuadricula"
+            role="grid"
+            aria-label="Mapa de calor de constancia de las últimas 52 semanas"
+            aria-rowcount="7"
+            aria-colcount="52"
+            aria-readonly="true"
+          ></div>
+        </div>
+      </div>
+
+      <div class="mapa-leyenda" id="mapa-leyenda" aria-label="Leyenda de niveles">
+        <span>Menos</span>
+        <span class="mapa-leyenda-muestra" data-nivel="0" role="img" aria-label="Nivel 0 (sin estudio)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="1" role="img" aria-label="Nivel 1 (muy bajo)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="2" role="img" aria-label="Nivel 2 (bajo)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="3" role="img" aria-label="Nivel 3 (medio)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="4" role="img" aria-label="Nivel 4 (medio-alto)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="5" role="img" aria-label="Nivel 5 (objetivo cumplido)"></span>
+        <span class="mapa-leyenda-muestra" data-nivel="6" role="img" aria-label="Nivel 6 (superado 150 % o más)"></span>
+        <span>Más</span>
+      </div>
+
+      <div class="mapa-tooltip" id="mapa-tooltip" role="tooltip" hidden></div>
+    </section>
+
     <div class="hoja">
       <section class="seccion">
         <h2>Nueva sesión</h2>
@@ -81,6 +147,7 @@
     </div>
   </main>
 
+  <script src="logic.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

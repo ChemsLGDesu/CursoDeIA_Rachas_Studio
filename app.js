@@ -23,8 +23,31 @@ const fraseDiasMes = document.getElementById("dias-mes-frase");
 const listaSesiones = document.getElementById("lista-sesiones");
 const textoSinSesiones = document.getElementById("sin-sesiones");
 
+// Elementos del mapa de calor
+const mapSection = document.getElementById("mapa-calor");
+const goalForm = document.getElementById("form-objetivo");
+const goalInput = document.getElementById("objetivo");
+const goalError = document.getElementById("error-objetivo");
+const goalStatus = document.getElementById("estado-objetivo");
+const goalValue = document.getElementById("objetivo-valor");
+const emptyState = document.getElementById("mapa-vacio");
+const mapScroll = document.getElementById("mapa-scroll");
+const mapMonths = document.getElementById("mapa-meses");
+const mapGrid = document.getElementById("mapa-cuadricula");
+const mapTooltip = document.getElementById("mapa-tooltip");
+
 // Array con todas las sesiones guardadas
 let sesiones = cargarSesiones();
+
+// Estado del mapa de calor
+const GOAL_STORAGE_KEY = "diarioDeEstudio.objetivo";
+let currentGoal = StudyLogic.DEFAULT_GOAL_MINUTES;
+let currentMap = null;
+let activeMapDate = null;
+let tooltipDate = null;
+let tooltipSource = null;
+let touchStart = null;
+let restoringMap = false;
 
 // ----- Fechas (siempre en hora local, nunca UTC) -----
 
@@ -86,6 +109,19 @@ const formatoDiaLargo = new Intl.DateTimeFormat("es-ES", {
 
 function formatearDiaLargo(fechaTexto) {
   return formatoDiaLargo.format(textoAFecha(fechaTexto));
+}
+
+// Fecha completa para el tooltip y los nombres accesibles:
+// "miércoles, 16 de diciembre de 2026".
+const formatoFechaCompleta = new Intl.DateTimeFormat("es-ES", {
+  weekday: "long",
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+function formatFullDate(fechaTexto) {
+  return formatoFechaCompleta.format(textoAFecha(fechaTexto));
 }
 
 // ----- Guardado y lectura en localStorage -----
@@ -297,6 +333,7 @@ function mostrarRacha() {
   mostrarDias();
   mostrarMinutosSemana();
   mostrarDiasDelMes();
+  renderHeatMap({ refreshToday: true });
 }
 
 // Pintamos la tira de los últimos 7 días, del más antiguo a hoy.
@@ -418,6 +455,478 @@ function eliminarSesion(creadaEn) {
   mostrarRacha();
 }
 
+// ----- Mapa de calor -----
+
+// Lee el objetivo guardado sin tocar las sesiones ni sobrescribir datos corruptos.
+function readGoal() {
+  let rawValue;
+  try {
+    rawValue = localStorage.getItem(GOAL_STORAGE_KEY);
+  } catch (error) {
+    return {
+      goal: StudyLogic.DEFAULT_GOAL_MINUTES,
+      notice: "No se pudo leer el objetivo guardado. Se usan 60 min durante esta visita.",
+    };
+  }
+
+  const resolved = StudyLogic.resolveGoal(rawValue);
+  if (resolved.status === "invalid") {
+    return {
+      goal: resolved.goal,
+      notice: "El objetivo guardado no es válido. Se usan 60 min durante esta visita.",
+    };
+  }
+
+  return { goal: resolved.goal, notice: "" };
+}
+
+function updateGoalDisplay() {
+  goalValue.textContent = `${currentGoal} min`;
+}
+
+function showGoalStatus(text) {
+  goalError.hidden = true;
+  goalError.textContent = "";
+  goalStatus.textContent = text;
+}
+
+function hideGoalError() {
+  goalError.hidden = true;
+  goalError.textContent = "";
+}
+
+const DAY_LETTERS = ["L", "M", "X", "J", "V", "S", "D"];
+const DAY_NAMES = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+
+function cellStateText(cell) {
+  if (cell.status === "available") return `${cell.totalMinutes} min`;
+  if (cell.status === "no-valid-minutes") return "sin minutos válidos (0 min)";
+  return "sin sesión";
+}
+
+function cellDetailedText(cell) {
+  return `${cellStateText(cell)} · ${cell.percentText} · ${StudyLogic.LEVEL_LABELS[cell.level]}`;
+}
+
+function cellAriaLabel(cell) {
+  const dateText = formatFullDate(cell.date);
+  if (cell.isFuture) return `${dateText}: no disponible`;
+  return `${dateText}: ${cellStateText(cell)}, ${cell.percentText}, ${StudyLogic.LEVEL_LABELS[cell.level]}`;
+}
+
+function findCell(dateText) {
+  if (!dateText) return null;
+  return mapGrid.querySelector(`.mapa-celda[data-date="${dateText}"]`);
+}
+
+function findCellAt(row, column) {
+  return mapGrid.querySelector(
+    `.mapa-celda[data-row="${row}"][data-column="${column}"]`
+  );
+}
+
+function positionTooltip() {
+  if (!tooltipDate) return;
+
+  const cell = findCell(tooltipDate);
+  if (!cell) {
+    hideTooltip();
+    return;
+  }
+
+  const sectionRect = mapSection.getBoundingClientRect();
+  const cellRect = cell.getBoundingClientRect();
+  const baseLeft = sectionRect.left + mapSection.clientLeft;
+  const baseTop = sectionRect.top + mapSection.clientTop;
+  const tooltipWidth = mapTooltip.offsetWidth;
+  const tooltipHeight = mapTooltip.offsetHeight;
+
+  const maxLeft = Math.max(8, mapSection.clientWidth - tooltipWidth - 8);
+  let left = cellRect.left - baseLeft + cellRect.width / 2 - tooltipWidth / 2;
+  left = Math.min(Math.max(left, 8), maxLeft);
+
+  let top = cellRect.top - baseTop - tooltipHeight - 8;
+  if (top < 8) top = cellRect.bottom - baseTop + 8;
+  const maxTop = Math.max(8, mapSection.clientHeight - tooltipHeight - 8);
+  top = Math.min(Math.max(top, 8), maxTop);
+
+  mapTooltip.style.left = `${Math.round(left)}px`;
+  mapTooltip.style.top = `${Math.round(top)}px`;
+}
+
+function showTooltip(cell, source) {
+  if (!cell || !currentMap) {
+    hideTooltip();
+    return;
+  }
+
+  const dateText = cell.dataset.date;
+  const cellData = currentMap.days.find((day) => day.date === dateText);
+  if (!cellData) {
+    hideTooltip();
+    return;
+  }
+
+  tooltipDate = dateText;
+  tooltipSource = source;
+
+  mapTooltip.innerHTML = "";
+  const title = document.createElement("strong");
+  title.textContent = formatFullDate(dateText);
+  const detail = document.createElement("span");
+  detail.textContent = cellData.isFuture ? "no disponible" : cellDetailedText(cellData);
+  mapTooltip.append(title, detail);
+  mapTooltip.hidden = false;
+  positionTooltip();
+}
+
+function hideTooltip() {
+  tooltipDate = null;
+  tooltipSource = null;
+  mapTooltip.hidden = true;
+  mapTooltip.textContent = "";
+}
+
+function buildCell(cell) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "mapa-celda";
+  button.setAttribute("role", "gridcell");
+  button.dataset.date = cell.date;
+  button.dataset.row = String(cell.row);
+  button.dataset.column = String(cell.column);
+  button.dataset.nivel = String(cell.level);
+  button.tabIndex = cell.date === activeMapDate ? 0 : -1;
+  button.setAttribute("aria-label", cellAriaLabel(cell));
+
+  if (cell.isToday) {
+    button.classList.add("is-today");
+    button.setAttribute("aria-current", "date");
+  }
+
+  if (cell.isFuture) {
+    button.classList.add("is-future");
+    button.setAttribute("aria-disabled", "true");
+  }
+
+  button.addEventListener("pointerenter", handleCellPointerEnter);
+  button.addEventListener("pointerleave", handleCellPointerLeave);
+  return button;
+}
+
+function renderHeatMap({ refreshToday = true } = {}) {
+  const isFirstRender = currentMap === null;
+  const previousScrollLeft = mapScroll.scrollLeft;
+  const focusedElement = document.activeElement;
+  const previousFocusDate =
+    focusedElement &&
+    focusedElement.classList &&
+    focusedElement.classList.contains("mapa-celda") &&
+    mapGrid.contains(focusedElement)
+      ? focusedElement.dataset.date
+      : null;
+  const previousTooltipDate = tooltipDate;
+  const previousTooltipSource = tooltipSource;
+
+  // Si solo cambia el objetivo, se conserva el "hoy" del periodo actual.
+  const today = refreshToday || isFirstRender ? fechaDeHoy() : currentMap.today;
+  const map = StudyLogic.buildHeatMap(sesiones, currentGoal, today);
+
+  const previousActiveDate = previousFocusDate || activeMapDate;
+  activeMapDate = map.days.some((day) => day.date === previousActiveDate)
+    ? previousActiveDate
+    : map.today;
+
+  restoringMap = true;
+  mapMonths.innerHTML = "";
+  mapGrid.innerHTML = "";
+
+  for (const label of map.monthLabels) {
+    const month = document.createElement("span");
+    month.className = "mapa-mes";
+    month.style.gridColumnStart = String(label.column + 1);
+    month.textContent = label.label;
+    mapMonths.append(month);
+  }
+
+  for (let row = 0; row < 7; row += 1) {
+    const rowElement = document.createElement("div");
+    rowElement.className = "mapa-fila";
+    rowElement.setAttribute("role", "row");
+
+    const dayLabel = document.createElement("div");
+    dayLabel.className = "mapa-dia";
+    dayLabel.setAttribute("role", "rowheader");
+    dayLabel.setAttribute("aria-label", DAY_NAMES[row]);
+    dayLabel.textContent = DAY_LETTERS[row];
+
+    rowElement.append(dayLabel);
+    for (let column = 0; column < 52; column += 1) {
+      rowElement.append(buildCell(map.columns[column].days[row]));
+    }
+    mapGrid.append(rowElement);
+  }
+
+  currentMap = map;
+  emptyState.hidden = map.hasAnyValidSession;
+
+  if (isFirstRender) {
+    // Al abrir, la semana en curso queda visible en el extremo derecho.
+    mapScroll.scrollLeft = Math.max(0, mapScroll.scrollWidth - mapScroll.clientWidth);
+  } else {
+    mapScroll.scrollLeft = previousScrollLeft;
+  }
+
+  const focusCell = previousFocusDate ? findCell(previousFocusDate) : null;
+  const tipCell = previousTooltipDate ? findCell(previousTooltipDate) : null;
+
+  if (focusCell) {
+    focusCell.focus({ preventScroll: true });
+  }
+  restoringMap = false;
+
+  if (tipCell) {
+    showTooltip(tipCell, previousTooltipSource || "focus");
+  } else if (focusCell) {
+    showTooltip(focusCell, "focus");
+  } else {
+    hideTooltip();
+  }
+}
+
+function updateRovingTabindex() {
+  const cells = mapGrid.querySelectorAll(".mapa-celda");
+  for (const cell of cells) {
+    cell.tabIndex = cell.dataset.date === activeMapDate ? 0 : -1;
+  }
+}
+
+function setActiveCell(cell) {
+  if (!cell) return;
+  activeMapDate = cell.dataset.date;
+  updateRovingTabindex();
+}
+
+function keepCellVisible(cell) {
+  if (!cell) return;
+
+  const scrollRect = mapScroll.getBoundingClientRect();
+  const cellRect = cell.getBoundingClientRect();
+  const rowElement = mapGrid.querySelector(".mapa-fila");
+  const dayLabel = mapGrid.querySelector(".mapa-dia");
+  const gap = rowElement ? parseFloat(getComputedStyle(rowElement).columnGap) || 0 : 0;
+  const dayWidth = dayLabel ? dayLabel.getBoundingClientRect().width : 0;
+  const visibleLeft = scrollRect.left + dayWidth + gap;
+
+  if (cellRect.left < visibleLeft) {
+    mapScroll.scrollLeft += cellRect.left - visibleLeft - 2;
+  } else if (cellRect.right > scrollRect.right) {
+    mapScroll.scrollLeft += cellRect.right - scrollRect.right + 2;
+  }
+}
+
+function handleGridKeydown(event) {
+  const cell = event.target.closest(".mapa-celda");
+  if (!cell) return;
+
+  const row = Number(cell.dataset.row);
+  const column = Number(cell.dataset.column);
+  let nextRow = row;
+  let nextColumn = column;
+  let shouldMove = true;
+
+  switch (event.key) {
+    case "ArrowLeft":
+      if (column > 0) nextColumn = column - 1;
+      else shouldMove = false;
+      break;
+    case "ArrowRight":
+      if (column < 51) nextColumn = column + 1;
+      else shouldMove = false;
+      break;
+    case "ArrowUp":
+      if (row > 0) nextRow = row - 1;
+      else shouldMove = false;
+      break;
+    case "ArrowDown":
+      if (row < 6) nextRow = row + 1;
+      else shouldMove = false;
+      break;
+    case "Home":
+      nextColumn = 0;
+      break;
+    case "End":
+      nextColumn = 51;
+      break;
+    default:
+      return;
+  }
+
+  event.preventDefault();
+  if (!shouldMove) return;
+
+  const nextCell = findCellAt(nextRow, nextColumn);
+  if (!nextCell) return;
+
+  setActiveCell(nextCell);
+  nextCell.focus({ preventScroll: true });
+  keepCellVisible(nextCell);
+  showTooltip(nextCell, "focus");
+}
+
+function handleGridFocusIn(event) {
+  const cell = event.target.closest(".mapa-celda");
+  if (!cell) return;
+
+  activeMapDate = cell.dataset.date;
+  updateRovingTabindex();
+
+  if (restoringMap || touchStart) return;
+
+  if (cell.matches(":focus-visible")) {
+    keepCellVisible(cell);
+    showTooltip(cell, "focus");
+  }
+}
+
+function handleGridFocusOut(event) {
+  if (restoringMap || !tooltipDate || tooltipSource === "touch") return;
+
+  const nextTarget = event.relatedTarget;
+  if (!nextTarget || !mapGrid.contains(nextTarget)) {
+    hideTooltip();
+  }
+}
+
+function handleCellPointerEnter(event) {
+  if (event.pointerType !== "mouse") return;
+  showTooltip(event.currentTarget, "mouse");
+}
+
+function handleCellPointerLeave(event) {
+  if (event.pointerType !== "mouse") return;
+
+  const cell = event.currentTarget;
+  if (tooltipDate !== cell.dataset.date || tooltipSource !== "mouse") return;
+
+  if (document.activeElement === cell && cell.matches(":focus-visible")) {
+    showTooltip(cell, "focus");
+  } else {
+    hideTooltip();
+  }
+}
+
+function handlePointerDown(event) {
+  if (event.pointerType !== "touch") return;
+
+  const cell = event.target.closest(".mapa-celda");
+  if (!cell) return;
+
+  touchStart = {
+    pointerId: event.pointerId,
+    cell,
+    x: event.clientX,
+    y: event.clientY,
+    cancelled: false,
+  };
+}
+
+function handlePointerMove(event) {
+  if (!touchStart || event.pointerId !== touchStart.pointerId) return;
+
+  const dx = event.clientX - touchStart.x;
+  const dy = event.clientY - touchStart.y;
+  if (Math.hypot(dx, dy) > 8) touchStart.cancelled = true;
+}
+
+function handlePointerUp(event) {
+  if (!touchStart || event.pointerId !== touchStart.pointerId) return;
+
+  const start = touchStart;
+  touchStart = null;
+  if (start.cancelled) return;
+
+  const dx = event.clientX - start.x;
+  const dy = event.clientY - start.y;
+  if (Math.hypot(dx, dy) > 8) return;
+
+  const date = start.cell.dataset.date;
+  if (tooltipDate === date && tooltipSource === "touch") {
+    hideTooltip();
+  } else {
+    showTooltip(start.cell, "touch");
+  }
+}
+
+function handlePointerCancel(event) {
+  if (touchStart && event.pointerId === touchStart.pointerId) {
+    touchStart = null;
+  }
+}
+
+function handleOutsidePointerDown(event) {
+  if (event.pointerType !== "touch" || !tooltipDate) return;
+  if (!mapSection.contains(event.target)) hideTooltip();
+}
+
+function handleDocumentKeydown(event) {
+  if (event.key === "Escape" && tooltipDate) hideTooltip();
+}
+
+function handleMapScroll() {
+  if (touchStart) touchStart.cancelled = true;
+  if (tooltipDate) positionTooltip();
+}
+
+function handleGoalSubmit(event) {
+  event.preventDefault();
+
+  const parsed = StudyLogic.parseGoal(goalInput.value);
+  if (!parsed.valid) {
+    goalError.textContent = `Escribe un número entero entre ${StudyLogic.GOAL_MIN} y ${StudyLogic.GOAL_MAX} minutos. Se mantiene el objetivo anterior.`;
+    goalError.hidden = false;
+    goalStatus.textContent = "";
+    goalInput.focus();
+    return;
+  }
+
+  currentGoal = parsed.value;
+  goalInput.value = String(currentGoal);
+  updateGoalDisplay();
+  hideGoalError();
+
+  try {
+    localStorage.setItem(GOAL_STORAGE_KEY, String(currentGoal));
+    goalStatus.textContent = `Objetivo guardado: ${currentGoal} min.`;
+  } catch (error) {
+    goalStatus.textContent = `Objetivo aplicado durante esta visita: ${currentGoal} min. No se pudo guardar.`;
+  }
+
+  renderHeatMap({ refreshToday: false });
+}
+
+function initMap() {
+  const loadedGoal = readGoal();
+  currentGoal = loadedGoal.goal;
+  updateGoalDisplay();
+  goalInput.value = String(currentGoal);
+  if (loadedGoal.notice) showGoalStatus(loadedGoal.notice);
+
+  goalForm.addEventListener("submit", handleGoalSubmit);
+  goalForm.addEventListener("input", hideGoalError);
+  mapGrid.addEventListener("focusin", handleGridFocusIn);
+  mapGrid.addEventListener("focusout", handleGridFocusOut);
+  mapGrid.addEventListener("keydown", handleGridKeydown);
+  mapGrid.addEventListener("pointerdown", handlePointerDown);
+  mapScroll.addEventListener("scroll", handleMapScroll);
+  window.addEventListener("pointermove", handlePointerMove);
+  window.addEventListener("pointerup", handlePointerUp);
+  window.addEventListener("pointercancel", handlePointerCancel);
+  window.addEventListener("resize", positionTooltip);
+  document.addEventListener("pointerdown", handleOutsidePointerDown);
+  document.addEventListener("keydown", handleDocumentKeydown);
+}
+
 // ----- Formulario -----
 
 function mostrarError(texto, campo) {
@@ -487,5 +996,6 @@ formulario.addEventListener("input", () => {
 const hoy = fechaDeHoy();
 campoFecha.value = hoy;
 campoFecha.max = hoy;
+initMap();
 mostrarSesiones();
 mostrarRacha();
