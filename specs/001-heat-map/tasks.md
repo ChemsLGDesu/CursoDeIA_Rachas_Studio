@@ -65,20 +65,20 @@ como máximo 20–30 minutos.
 
 ## Fase 5 — Verificación manual y cierre
 
-- [ ] **T18. Verificar datos, estados vacíos, niveles y regresión visual.** — RF-1, RF-2, RF-3, RF-5, RF-7, RF-8, RF-10.
+- [x] **T18. Verificar datos, estados vacíos, niveles y regresión visual.** — RF-1, RF-2, RF-3, RF-5, RF-7, RF-8, RF-10.
   Hecho cuando: con datos aislados se comprueban mapa vacío, sesiones solo inválidas, un día en cada nivel, todos los días en el mismo nivel, muchas sesiones por día y sesiones en los bordes del periodo; las métricas existentes siguen mostrando los mismos valores y la consola está limpia.
 
-- [ ] **T19. Verificar objetivo, recarga y tolerancia a fallos de almacenamiento.** — RF-4, RF-10.
+- [x] **T19. Verificar objetivo, recarga y tolerancia a fallos de almacenamiento.** — RF-4, RF-10.
   Hecho cuando: el objetivo válido sobrevive a recargar; un objetivo inválido usa 60 en memoria, avisa y no sobrescribe; un fallo de lectura/escritura se mantiene durante la visita con aviso; corromper sesiones no altera el objetivo y corromper el objetivo no altera las sesiones; el formato de las sesiones no cambia.
 
-- [ ] **T20. Verificar accesibilidad, teclado, táctil y tooltip.** — RF-6, RF-9.
+- [x] **T20. Verificar accesibilidad, teclado, táctil y tooltip.** — RF-6, RF-9.
   Hecho cuando: Tab entra una sola vez al mapa; flechas, `Inicio`, `Fin`, foco y scroll funcionan; ratón, toque, misma celda, fuera y `Escape` se comportan según la spec; el tooltip y los nombres accesibles incluyen fecha, minutos/estado, porcentaje y nivel; la región `aria-live` anuncia resultado o error del objetivo.
 
-- [ ] **T21. Verificar móvil, zoom 200 % y contraste forzado.** — RF-6, RF-7, RF-9.
+- [x] **T21. Verificar móvil, zoom 200 % y contraste forzado.** — RF-6, RF-7, RF-9.
   Hecho cuando: en 320, 375, 421 px y escritorio el scroll es interno, arranca a la derecha, las etiquetas de días quedan fijas, los meses no se solapan ni se recortan y la página no desborda; al 200 % y en `forced-colors` se distinguen niveles, hoy y foco.
 
-- [ ] **T22. Ejecutar la puerta final y revisar la consola.** — RF-1 a RF-10.
+- [x] **T22. Ejecutar la puerta final y revisar la consola.** — RF-1 a RF-10.
   Hecho cuando: `node --test` está en verde; no hay errores ni advertencias en consola; se han repasado todos los criterios de finalización de la spec y no queda ninguna regresión en registrar, eliminar, racha, mejor racha, 7 días, semana, mes ni lista.
 
-- [ ] **T23. Actualizar `MEMORY.md` y cerrar la funcionalidad.** — RF-1 a RF-10 (cierre documental).
+- [x] **T23. Actualizar `MEMORY.md` y cerrar la funcionalidad.** — RF-1 a RF-10 (cierre documental).
   Hecho cuando: `MEMORY.md` resume el estado final, las decisiones importantes (lógica pura compartida, objetivo independiente, paleta de cuaderno y scroll interno) y los errores a evitar; no contiene datos sensibles y queda constancia de que la verificación está completa.
