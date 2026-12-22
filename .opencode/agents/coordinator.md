@@ -61,3 +61,4 @@ Los subagentes NO ven esta conversación. En cada llamada pásales todo lo que n
 - Nunca te saltes una aprobación del usuario (spec, y plan con tareas).
 - No resuelvas tú las dudas: pregunta al usuario.
 - Informa al usuario en una línea al empezar cada fase.
+- Al terminar cada fase (y después de cada tarea en la fase 4), DETENTE, recuerda al usuario ejecutar `/new` y espera su siguiente mensaje antes de continuar.
