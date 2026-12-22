@@ -487,6 +487,109 @@ button {
   border-radius: 3px;
 }
 
+/* ---------- Botón e historial de sesiones ---------- */
+
+.boton-historial {
+  max-width: 100%;
+  margin: 0 0 16px;
+  padding: 9px 12px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--verde);
+  background: var(--mostaza);
+  border: 1.5px solid var(--tinta);
+  border-radius: 3px;
+  box-shadow: 3px 3px 0 var(--tinta);
+  cursor: pointer;
+  transition: background-color 0.15s ease, transform 0.08s ease, box-shadow 0.08s ease;
+  overflow-wrap: anywhere;
+}
+
+.boton-historial:hover {
+  background: var(--mostaza-oscuro);
+}
+
+.boton-historial:active {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--tinta);
+}
+
+.boton-historial:focus-visible {
+  outline: 3px solid var(--mostaza-oscuro);
+  outline-offset: 3px;
+}
+
+.historial-sesiones {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-width: 0;
+}
+
+.historial-sesiones[hidden] {
+  display: none !important;
+}
+
+.historial-anio {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.historial-anio h3 {
+  margin: 0;
+  padding-bottom: 6px;
+  font-family: var(--serif);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+  border-bottom: 1.5px solid var(--linea);
+  overflow-wrap: anywhere;
+}
+
+.historial-mes {
+  min-width: 0;
+}
+
+.historial-mes h4 {
+  margin: 0;
+  padding-bottom: 4px;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 600;
+  line-height: 1.25;
+  border-bottom: 1px dashed var(--linea);
+  overflow-wrap: anywhere;
+}
+
+.historial-anio h3:focus,
+.historial-anio h3:focus-visible,
+.historial-mes h4:focus,
+.historial-mes h4:focus-visible {
+  outline: 3px solid var(--mostaza-oscuro);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+
+.historial-lista {
+  margin-top: 8px;
+}
+
+.historial-mes-vacio {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  font-size: 0.82rem;
+  line-height: 1.35;
+  color: var(--tinta-suave);
+  text-align: center;
+  border: 1px dashed var(--linea);
+  border-radius: 3px;
+  overflow-wrap: anywhere;
+}
+
 /* ---------- Móvil ---------- */
 
 @media (max-width: 420px) {
@@ -563,6 +666,22 @@ button {
     width: 38px;
     height: 38px;
   }
+
+  .historial-sesiones {
+    gap: 18px;
+  }
+
+  .historial-anio {
+    gap: 12px;
+  }
+
+  .historial-anio h3 {
+    font-size: 1.1rem;
+  }
+
+  .historial-mes h4 {
+    font-size: 0.95rem;
+  }
 }
 
 /* ---------- Movimiento reducido ---------- */
@@ -571,12 +690,14 @@ button {
   .campo input,
   .boton-principal,
   .boton-objetivo,
+  .boton-historial,
   .sesion-eliminar {
     transition: none;
   }
 
   .boton-principal:active,
-  .boton-objetivo:active {
+  .boton-objetivo:active,
+  .boton-historial:active {
     transform: none;
     box-shadow: 3px 3px 0 var(--tinta);
   }
@@ -1095,6 +1216,34 @@ button {
     background: ButtonFace;
     border-color: ButtonText;
     box-shadow: none;
+  }
+
+  .boton-historial {
+    color: ButtonText;
+    background: ButtonFace;
+    border-color: ButtonText;
+    box-shadow: none;
+  }
+
+  .historial-anio h3,
+  .historial-mes h4 {
+    color: CanvasText;
+    border-color: CanvasText;
+  }
+
+  .historial-mes-vacio {
+    color: CanvasText;
+    background: Canvas;
+    border-color: CanvasText;
+  }
+
+  .boton-historial:focus-visible,
+  .historial-anio h3:focus,
+  .historial-anio h3:focus-visible,
+  .historial-mes h4:focus,
+  .historial-mes h4:focus-visible {
+    outline: 3px solid Highlight;
+    outline-offset: 2px;
   }
 
   .mapa-tooltip {

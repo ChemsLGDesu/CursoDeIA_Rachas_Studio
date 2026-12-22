@@ -22,6 +22,10 @@ const nombreDiasMes = document.getElementById("dias-mes-nombre");
 const fraseDiasMes = document.getElementById("dias-mes-frase");
 const listaSesiones = document.getElementById("lista-sesiones");
 const textoSinSesiones = document.getElementById("sin-sesiones");
+const contenedorHistorial = document.getElementById("historial-sesiones");
+const seccionSesiones = document.getElementById("seccion-sesiones");
+const tituloSesiones = document.getElementById("sesiones-titulo");
+const botonHistorial = document.getElementById("boton-historial");
 
 // Elementos del mapa de calor
 const mapSection = document.getElementById("mapa-calor");
@@ -38,6 +42,9 @@ const mapTooltip = document.getElementById("mapa-tooltip");
 
 // Array con todas las sesiones guardadas
 let sesiones = cargarSesiones();
+
+// Estado del historial: solo en memoria, empieza cerrado.
+let historialAbierto = false;
 
 // Estado del mapa de calor
 const GOAL_STORAGE_KEY = "diarioDeEstudio.objetivo";
@@ -142,11 +149,20 @@ function guardarSesiones() {
   localStorage.setItem(CLAVE_ALMACEN, JSON.stringify(sesiones));
 }
 
+// Las sesiones sin fecha válida no cuentan para los cálculos de días.
+function esSesionConFechaValida(sesion) {
+  return StudyLogic.isSessionRecord(sesion) && StudyLogic.isValidDateText(sesion.fecha);
+}
+
 // ----- Racha -----
 
 function calcularRacha() {
   // Un día cuenta si tiene al menos una sesión.
-  const diasConSesion = new Set(sesiones.map((sesion) => sesion.fecha));
+  const diasConSesion = new Set(
+    sesiones
+      .filter(esSesionConFechaValida)
+      .map((sesion) => sesion.fecha)
+  );
 
   let dia = fechaDeHoy();
 
@@ -170,7 +186,13 @@ function calcularMejorRacha() {
   const hoy = fechaDeHoy();
 
   // Quitamos días repetidos (varias sesiones el mismo día) y fechas futuras.
-  const dias = [...new Set(sesiones.map((sesion) => sesion.fecha))]
+  const dias = [
+    ...new Set(
+      sesiones
+        .filter(esSesionConFechaValida)
+        .map((sesion) => sesion.fecha)
+    ),
+  ]
     .filter((dia) => dia <= hoy)
     .sort();
 
@@ -213,6 +235,7 @@ function calcularMinutosSemana() {
 
   let total = 0;
   for (const sesion of sesiones) {
+    if (!esSesionConFechaValida(sesion)) continue;
     // Solo sesiones de esta semana y hasta hoy (las futuras no cuentan).
     if (sesion.fecha < lunes || sesion.fecha > domingo || sesion.fecha > hoy) {
       continue;
@@ -259,6 +282,7 @@ function calcularDiasDelMes() {
   const dias = new Set();
 
   for (const sesion of sesiones) {
+    if (!esSesionConFechaValida(sesion)) continue;
     // Solo el mes actual y hasta hoy (las fechas futuras no cuentan).
     if (sesion.fecha <= hoy && sesion.fecha.slice(0, 7) === mesActual) {
       dias.add(sesion.fecha);
@@ -306,7 +330,9 @@ function mostrarDiasDelMes() {
 function mostrarRacha() {
   const racha = calcularRacha();
   const hoy = fechaDeHoy();
-  const hoyCompletado = sesiones.some((sesion) => sesion.fecha === hoy);
+  const hoyCompletado = sesiones.some(
+    (sesion) => esSesionConFechaValida(sesion) && sesion.fecha === hoy
+  );
 
   numeroRacha.textContent = racha;
 
@@ -339,7 +365,11 @@ function mostrarRacha() {
 // Pintamos la tira de los últimos 7 días, del más antiguo a hoy.
 function mostrarDias() {
   const hoy = fechaDeHoy();
-  const diasConSesion = new Set(sesiones.map((sesion) => sesion.fecha));
+  const diasConSesion = new Set(
+    sesiones
+      .filter(esSesionConFechaValida)
+      .map((sesion) => sesion.fecha)
+  );
 
   listaDias.innerHTML = "";
 
@@ -373,86 +403,295 @@ function mostrarDias() {
   }
 }
 
-// ----- Lista de sesiones -----
+// ----- Lista de sesiones e historial -----
 
-function mostrarSesiones() {
-  listaSesiones.innerHTML = "";
+const ICONO_ELIMINAR = `
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
+       stroke="currentColor" stroke-width="2" stroke-linecap="round"
+       stroke-linejoin="round" aria-hidden="true">
+    <path d="M3 6h18"></path>
+    <path d="M8 6V4h8v2"></path>
+    <path d="M19 6l-1 14H6L5 6"></path>
+    <path d="M10 11v6"></path>
+    <path d="M14 11v6"></path>
+  </svg>
+`;
 
-  // De la más reciente a la más antigua.
-  const ordenadas = [...sesiones].sort((a, b) => {
-    if (a.fecha !== b.fecha) {
-      return a.fecha < b.fecha ? 1 : -1;
+function crearFilaSesion(entry, grupo) {
+  const elemento = document.createElement("li");
+  elemento.className = "sesion";
+
+  const info = document.createElement("div");
+  info.className = "sesion-info";
+
+  const tema = document.createElement("p");
+  tema.className = "sesion-tema";
+  tema.textContent = entry.themeText;
+
+  const fechaFormateada = entry.hasValidDate ? formatearFecha(entry.dateText) : null;
+
+  const fecha = document.createElement("p");
+  fecha.className = "sesion-fecha";
+  fecha.textContent = entry.hasValidDate
+    ? fechaFormateada
+    : StudyLogic.SESSION_TEXTS.noDate;
+
+  const minutos = document.createElement("span");
+  minutos.className = "sesion-minutos";
+  minutos.textContent = entry.minutesText;
+
+  const botonEliminar = document.createElement("button");
+  botonEliminar.type = "button";
+  botonEliminar.className = "sesion-eliminar";
+  botonEliminar.title = "Eliminar sesión";
+  botonEliminar.dataset.indice = String(entry.storedIndex);
+  botonEliminar.dataset.grupo = grupo;
+  botonEliminar.setAttribute(
+    "aria-label",
+    StudyLogic.buildDeleteAriaLabel(entry, fechaFormateada)
+  );
+  botonEliminar.innerHTML = ICONO_ELIMINAR;
+  botonEliminar.addEventListener("click", () =>
+    eliminarSesion(entry.storedIndex, botonEliminar, entry.session.creadaEn)
+  );
+
+  const acciones = document.createElement("div");
+  acciones.className = "sesion-acciones";
+
+  info.append(tema, fecha);
+  acciones.append(minutos, botonEliminar);
+  elemento.append(info, acciones);
+  return elemento;
+}
+
+function pintarHistorial(history) {
+  contenedorHistorial.innerHTML = "";
+
+  for (const year of history.years) {
+    const grupoAnio = document.createElement("div");
+    grupoAnio.className = "historial-anio";
+    grupoAnio.setAttribute("role", "group");
+    grupoAnio.setAttribute("aria-labelledby", year.headingId);
+
+    const tituloAnio = document.createElement("h3");
+    tituloAnio.id = year.headingId;
+    tituloAnio.tabIndex = -1;
+    tituloAnio.textContent = year.headerText;
+    grupoAnio.append(tituloAnio);
+
+    for (const month of year.months) {
+      const bloqueMes = document.createElement("div");
+      bloqueMes.className = "historial-mes";
+
+      const tituloMes = document.createElement("h4");
+      tituloMes.id = month.headingId;
+      tituloMes.tabIndex = -1;
+      tituloMes.textContent = month.headerText;
+      bloqueMes.append(tituloMes);
+
+      if (month.isEmpty) {
+        const aviso = document.createElement("p");
+        aviso.className = "historial-mes-vacio";
+        aviso.textContent = StudyLogic.SESSION_TEXTS.emptyMonth;
+        bloqueMes.append(aviso);
+      } else {
+        const lista = document.createElement("ul");
+        lista.className = "lista-sesiones historial-lista";
+        lista.setAttribute("aria-labelledby", month.headingId);
+
+        for (const entry of month.sessions) {
+          lista.append(crearFilaSesion(entry, `mes:${month.key}`));
+        }
+        bloqueMes.append(lista);
+      }
+
+      grupoAnio.append(bloqueMes);
     }
-    return b.creadaEn - a.creadaEn;
-  });
 
-  textoSinSesiones.hidden = ordenadas.length > 0;
+    contenedorHistorial.append(grupoAnio);
+  }
 
-  for (const sesion of ordenadas) {
-    const elemento = document.createElement("li");
-    elemento.className = "sesion";
+  if (history.invalid) {
+    const grupoInvalido = document.createElement("div");
+    grupoInvalido.className = "historial-anio historial-sin-fecha";
+    grupoInvalido.setAttribute("role", "group");
+    grupoInvalido.setAttribute("aria-labelledby", history.invalid.headingId);
 
-    const info = document.createElement("div");
-    info.className = "sesion-info";
+    const tituloInvalido = document.createElement("h3");
+    tituloInvalido.id = history.invalid.headingId;
+    tituloInvalido.tabIndex = -1;
+    tituloInvalido.textContent = history.invalid.headerText;
 
-    const tema = document.createElement("p");
-    tema.className = "sesion-tema";
-    tema.textContent = sesion.tema;
+    const listaInvalida = document.createElement("ul");
+    listaInvalida.className = "lista-sesiones historial-lista";
+    listaInvalida.setAttribute("aria-labelledby", history.invalid.headingId);
 
-    const fecha = document.createElement("p");
-    fecha.className = "sesion-fecha";
-    fecha.textContent = formatearFecha(sesion.fecha);
+    for (const entry of history.invalid.sessions) {
+      listaInvalida.append(crearFilaSesion(entry, "invalido"));
+    }
 
-    const minutos = document.createElement("span");
-    minutos.className = "sesion-minutos";
-    minutos.textContent = `${sesion.minutos} min`;
-
-    const botonEliminar = document.createElement("button");
-    botonEliminar.type = "button";
-    botonEliminar.className = "sesion-eliminar";
-    botonEliminar.title = "Eliminar sesión";
-    botonEliminar.setAttribute(
-      "aria-label",
-      `Eliminar sesión de ${sesion.tema} del ${formatearFecha(sesion.fecha)}`
-    );
-    // Icono fijo nuestro: no lleva datos del usuario.
-    botonEliminar.innerHTML = `
-      <svg viewBox="0 0 24 24" width="18" height="18" fill="none"
-           stroke="currentColor" stroke-width="2" stroke-linecap="round"
-           stroke-linejoin="round" aria-hidden="true">
-        <path d="M3 6h18"></path>
-        <path d="M8 6V4h8v2"></path>
-        <path d="M19 6l-1 14H6L5 6"></path>
-        <path d="M10 11v6"></path>
-        <path d="M14 11v6"></path>
-      </svg>
-    `;
-    botonEliminar.addEventListener("click", () => eliminarSesion(sesion.creadaEn));
-
-    const acciones = document.createElement("div");
-    acciones.className = "sesion-acciones";
-
-    info.append(tema, fecha);
-    acciones.append(minutos, botonEliminar);
-    elemento.append(info, acciones);
-    listaSesiones.append(elemento);
+    grupoInvalido.append(tituloInvalido, listaInvalida);
+    contenedorHistorial.append(grupoInvalido);
   }
 }
 
+function actualizarBotonHistorial(canOpenHistory) {
+  if (!canOpenHistory) {
+    botonHistorial.hidden = true;
+    botonHistorial.setAttribute("aria-expanded", "false");
+    botonHistorial.textContent = StudyLogic.SESSION_TEXTS.showHistory;
+    return;
+  }
+
+  botonHistorial.hidden = false;
+  botonHistorial.setAttribute("aria-expanded", historialAbierto ? "true" : "false");
+  botonHistorial.textContent = historialAbierto
+    ? StudyLogic.SESSION_TEXTS.hideHistory
+    : StudyLogic.SESSION_TEXTS.showHistory;
+}
+
+function mostrarSesiones() {
+  const views = StudyLogic.buildSessionViews(sesiones, fechaDeHoy());
+
+  // Sin más de 5 sesiones no se puede abrir el historial.
+  if (!views.canOpenHistory) {
+    historialAbierto = false;
+  }
+
+  actualizarBotonHistorial(views.canOpenHistory);
+
+  listaSesiones.innerHTML = "";
+  contenedorHistorial.innerHTML = "";
+
+  if (historialAbierto) {
+    listaSesiones.hidden = true;
+    textoSinSesiones.hidden = true;
+    contenedorHistorial.hidden = false;
+    pintarHistorial(views.history);
+    return;
+  }
+
+  listaSesiones.hidden = false;
+  textoSinSesiones.hidden = views.total > 0;
+  contenedorHistorial.hidden = true;
+
+  for (const entry of views.main) {
+    listaSesiones.append(crearFilaSesion(entry, "principal"));
+  }
+}
+
+botonHistorial.addEventListener("click", () => {
+  historialAbierto = !historialAbierto;
+  mostrarSesiones();
+});
+
+seccionSesiones.addEventListener("keydown", (evento) => {
+  if (evento.key !== "Escape" || !historialAbierto) return;
+
+  historialAbierto = false;
+  mostrarSesiones();
+  botonHistorial.focus();
+});
+
 // ----- Eliminar sesiones -----
 
-function eliminarSesion(creadaEn) {
+function enfocarTrasEliminar(grupo, posicion) {
+  if (historialAbierto) {
+    if (grupo === "invalido") {
+      const grupoInvalido = contenedorHistorial.querySelector(".historial-sin-fecha");
+      const botones = grupoInvalido
+        ? grupoInvalido.querySelectorAll(".sesion-eliminar")
+        : [];
+
+      if (botones.length > 0) {
+        botones[Math.min(posicion, botones.length - 1)].focus({ preventScroll: true });
+      } else {
+        tituloSesiones.focus({ preventScroll: true });
+      }
+      return;
+    }
+
+    if (grupo.startsWith("mes:")) {
+      const claveMes = grupo.slice(4);
+      const tituloMes = document.getElementById(`mes-${claveMes}`);
+      const bloqueMes = tituloMes ? tituloMes.parentElement : null;
+      const botones = bloqueMes ? bloqueMes.querySelectorAll(".sesion-eliminar") : [];
+
+      if (botones.length > 0) {
+        botones[Math.min(posicion, botones.length - 1)].focus({ preventScroll: true });
+      } else if (tituloMes) {
+        tituloMes.focus({ preventScroll: true });
+      } else {
+        tituloSesiones.focus({ preventScroll: true });
+      }
+      return;
+    }
+  }
+
+  const botones = listaSesiones.querySelectorAll(".sesion-eliminar");
+  if (botones.length > 0) {
+    botones[Math.min(posicion, botones.length - 1)].focus();
+  } else {
+    tituloSesiones.focus();
+  }
+}
+
+function eliminarSesion(storedIndex, botonOrigen, creadaEnEsperada) {
+  const indiceValido =
+    Number.isInteger(storedIndex) &&
+    storedIndex >= 0 &&
+    storedIndex < sesiones.length &&
+    StudyLogic.isSessionRecord(sesiones[storedIndex]);
+
+  if (!indiceValido) return;
+
+  if (
+    creadaEnEsperada !== undefined &&
+    !Object.is(sesiones[storedIndex].creadaEn, creadaEnEsperada)
+  ) {
+    return;
+  }
+
+  const teniaFoco = botonOrigen === document.activeElement;
+  const historialEstabaAbierto = historialAbierto;
+  const grupo =
+    botonOrigen && botonOrigen.dataset.grupo ? botonOrigen.dataset.grupo : "principal";
+
+  const filaOrigen = botonOrigen ? botonOrigen.closest(".sesion") : null;
+  const listaOrigen = filaOrigen ? filaOrigen.parentElement : null;
+  const posicion =
+    filaOrigen && listaOrigen
+      ? Math.max(0, Array.from(listaOrigen.children).indexOf(filaOrigen))
+      : 0;
+
   const confirmar = confirm("¿Eliminar esta sesión?");
   if (!confirmar) return;
 
-  // Buscamos solo la primera coincidencia para no borrar más de una por error.
-  const indice = sesiones.findIndex((sesion) => sesion.creadaEn === creadaEn);
-  if (indice === -1) return;
+  const scrollPrevio = window.scrollY;
 
-  sesiones.splice(indice, 1);
+  sesiones.splice(storedIndex, 1);
   guardarSesiones();
   mostrarSesiones();
   mostrarRacha();
+
+  if (historialEstabaAbierto && historialAbierto) {
+    window.scrollTo(0, scrollPrevio);
+  }
+
+  if (!teniaFoco) return;
+
+  // Si al eliminar se cierra el historial por bajar a 5 o menos, el foco
+  // no puede quedarse en un botón que ya no existe.
+  if (historialEstabaAbierto && !historialAbierto) {
+    tituloSesiones.focus();
+    return;
+  }
+
+  enfocarTrasEliminar(grupo, posicion);
+
+  if (historialEstabaAbierto && historialAbierto) {
+    window.scrollTo(0, scrollPrevio);
+  }
 }
 
 // ----- Mapa de calor -----
@@ -966,6 +1205,9 @@ formulario.addEventListener("submit", (evento) => {
     return;
   }
 
+  const scrollPrevio = window.scrollY;
+  const historialEstabaAbierto = historialAbierto;
+
   sesiones.push({
     fecha: fecha,
     tema: tema,
@@ -984,6 +1226,10 @@ formulario.addEventListener("submit", (evento) => {
   campoFecha.max = nuevoHoy;
   mensajeError.hidden = true;
   campoTema.focus();
+
+  if (historialEstabaAbierto && historialAbierto) {
+    window.scrollTo(0, scrollPrevio);
+  }
 });
 
 // Ocultamos el error en cuanto la persona vuelve a escribir.

@@ -37,6 +37,33 @@
     "dic",
   ];
 
+  const MAIN_LIST_LIMIT = 5;
+
+  const MONTH_NAMES_ES = [
+    "Enero",
+    "Febrero",
+    "Marzo",
+    "Abril",
+    "Mayo",
+    "Junio",
+    "Julio",
+    "Agosto",
+    "Septiembre",
+    "Octubre",
+    "Noviembre",
+    "Diciembre",
+  ];
+
+  const SESSION_TEXTS = {
+    noTheme: "Sin tema",
+    noDate: "Sin fecha válida",
+    noMinutes: "Sin minutos válidos",
+    emptyMonth: "Sin sesiones este mes",
+    invalidGroupTitle: "Sesiones sin fecha válida",
+    showHistory: "Ver todas las sesiones",
+    hideHistory: "Ocultar historial",
+  };
+
   function pad2(value) {
     return String(value).padStart(2, "0");
   }
@@ -152,6 +179,166 @@
       Number.isFinite(value) &&
       value > 0
     );
+  }
+
+  function isSessionRecord(value) {
+    return value !== null && typeof value === "object" && !Array.isArray(value);
+  }
+
+  function getSessionDisplay(session) {
+    const record = isSessionRecord(session) ? session : {};
+    const hasValidDate = isValidDateText(record.fecha);
+    const themeIsText =
+      typeof record.tema === "string" && record.tema.trim() !== "";
+
+    return {
+      hasValidDate,
+      dateText: hasValidDate ? record.fecha : null,
+      themeText: themeIsText ? record.tema : SESSION_TEXTS.noTheme,
+      themeMissing: !themeIsText,
+      minutesText: isValidMinutes(record.minutos)
+        ? `${record.minutos} min`
+        : SESSION_TEXTS.noMinutes,
+    };
+  }
+
+  function buildDeleteAriaLabel(display, formattedDate) {
+    if (display.themeMissing) {
+      return display.hasValidDate
+        ? `Eliminar sesión sin tema del ${formattedDate}`
+        : "Eliminar sesión sin tema ni fecha válida";
+    }
+
+    return display.hasValidDate
+      ? `Eliminar sesión de ${display.themeText} del ${formattedDate}`
+      : `Eliminar sesión de ${display.themeText} sin fecha válida`;
+  }
+
+  function comparableRegistration(session) {
+    const value = session.creadaEn;
+    return typeof value === "number" && Number.isFinite(value) ? value : null;
+  }
+
+  function compareSessionEntries(a, b) {
+    if (a.hasValidDate !== b.hasValidDate) {
+      return a.hasValidDate ? -1 : 1;
+    }
+
+    if (a.hasValidDate && a.dateText !== b.dateText) {
+      return a.dateText > b.dateText ? -1 : 1;
+    }
+
+    const aRegistration = comparableRegistration(a.session);
+    const bRegistration = comparableRegistration(b.session);
+    if (
+      aRegistration !== null &&
+      bRegistration !== null &&
+      aRegistration !== bRegistration
+    ) {
+      return aRegistration > bRegistration ? -1 : 1;
+    }
+
+    return a.storedIndex - b.storedIndex;
+  }
+
+  function orderSessions(sessions) {
+    if (!Array.isArray(sessions)) return [];
+
+    const entries = [];
+    for (let storedIndex = 0; storedIndex < sessions.length; storedIndex += 1) {
+      const session = sessions[storedIndex];
+      if (!isSessionRecord(session)) continue;
+
+      entries.push({
+        storedIndex,
+        session,
+        ...getSessionDisplay(session),
+      });
+    }
+
+    entries.sort(compareSessionEntries);
+    return entries;
+  }
+
+  function buildSessionViews(sessions, today, limit = MAIN_LIST_LIMIT) {
+    const ordered = orderSessions(sessions);
+    const total = ordered.length;
+    const main = ordered.slice(0, limit);
+    const canOpenHistory = total > limit;
+
+    const monthsByKey = new Map();
+    const yearsPresent = new Set();
+    const invalidEntries = [];
+
+    for (const entry of ordered) {
+      if (!entry.hasValidDate) {
+        invalidEntries.push(entry);
+        continue;
+      }
+
+      const year = Number(entry.dateText.slice(0, 4));
+      const key = entry.dateText.slice(0, 7);
+      yearsPresent.add(year);
+
+      let monthEntries = monthsByKey.get(key);
+      if (!monthEntries) {
+        monthEntries = [];
+        monthsByKey.set(key, monthEntries);
+      }
+      monthEntries.push(entry);
+    }
+
+    const years = Array.from(yearsPresent)
+      .sort((a, b) => b - a)
+      .map((year) => {
+        const months = [];
+
+        for (let month = 1; month <= 12; month += 1) {
+          const key = `${year}-${pad2(month)}`;
+          const monthSessions = monthsByKey.get(key) || [];
+          const count = monthSessions.length;
+          const name = MONTH_NAMES_ES[month - 1];
+          const headerText =
+            count === 0
+              ? `${name} ${year}`
+              : `${name} ${year} · ${count} ${count === 1 ? "sesión" : "sesiones"}`;
+
+          months.push({
+            month,
+            key,
+            name,
+            count,
+            headerText,
+            isEmpty: count === 0,
+            headingId: `mes-${key}`,
+            sessions: monthSessions,
+          });
+        }
+
+        return {
+          year,
+          headerText: `Año ${year}`,
+          headingId: `anio-${year}`,
+          months,
+        };
+      });
+
+    const invalid =
+      invalidEntries.length === 0
+        ? null
+        : {
+            headerText: SESSION_TEXTS.invalidGroupTitle,
+            headingId: "grupo-sin-fecha",
+            sessions: invalidEntries,
+          };
+
+    return {
+      today,
+      total,
+      canOpenHistory,
+      main,
+      history: { years, invalid },
+    };
   }
 
   function summarizeDays(sessions, today) {
@@ -327,6 +514,9 @@
     GOAL_MAX,
     LEVEL_LABELS,
     MONTH_LABELS_ES,
+    MAIN_LIST_LIMIT,
+    MONTH_NAMES_ES,
+    SESSION_TEXTS,
     toLocalDateText,
     isValidDateText,
     addDays,
@@ -335,6 +525,11 @@
     parseGoal,
     resolveGoal,
     isValidMinutes,
+    isSessionRecord,
+    getSessionDisplay,
+    buildDeleteAriaLabel,
+    orderSessions,
+    buildSessionViews,
     summarizeDays,
     percentageOf,
     levelForPercentage,

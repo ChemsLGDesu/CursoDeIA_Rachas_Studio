@@ -139,10 +139,15 @@
         </form>
       </section>
 
-      <section class="seccion">
-        <h2>Sesiones</h2>
+      <section class="seccion" id="seccion-sesiones" aria-labelledby="sesiones-titulo">
+        <h2 id="sesiones-titulo" tabindex="-1">Sesiones</h2>
+        <button type="button" class="boton-historial" id="boton-historial"
+                aria-expanded="false" aria-controls="historial-sesiones" hidden>
+          Ver todas las sesiones
+        </button>
         <p class="vacio" id="sin-sesiones">Todavía no has registrado ninguna sesión.</p>
         <ul class="lista-sesiones" id="lista-sesiones"></ul>
+        <div class="historial-sesiones" id="historial-sesiones" hidden></div>
       </section>
     </div>
   </main>
